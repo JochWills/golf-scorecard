@@ -442,6 +442,7 @@ function startUser(u){
   user=u;rounds={};dirty.clear();writing.clear();again.clear();loaded=false;store=db?null:'local';notice='';draft=null;armed=null;menuOpen=false;
   auth={mode:'in',email:'',pw:'',err:'',info:'',busy:false};
   loadLocal();if(Object.keys(rounds).length)loaded=true;
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
   for(const id of dirty)setTimeout(()=>flush(id),0);
   if(db){refresh();subscribe()}
 }
@@ -599,14 +600,18 @@ async function refresh(){
   if(error){store='local';loaded=true;notice='Can’t reach the server. Showing rounds saved on this phone.';render();return}
   store='db';if(notice.startsWith('Can'))notice='';applyRemote(data||[]);
 }
+function storedSession(){try{const s=JSON.parse(localStorage.getItem(SB_SESSION));return s&&s.user&&s.user.id?s:null}catch(e){return null}}
 function onAuth(ev,session){
-  const u=session&&session.user||null;
+  let u=session&&session.user||null;
+  // No signal and the hourly token has lapsed: stay signed in with the saved login; it renews once back online.
+  if(!u&&ev==='INITIAL_SESSION'){const s=storedSession();if(s)u=s.user}
   if(ev==='PASSWORD_RECOVERY')recovering=true;
   if(session&&db)db.realtime.setAuth(session.access_token);
   let changed=ev==='PASSWORD_RECOVERY';
   if(u&&(!user||user.id!==u.id)){startUser(u);changed=true}
   else if(u)user=u;
-  else if(!u&&user){endUser();changed=true}
+  else if(!u&&user&&ev==='SIGNED_OUT'){endUser();changed=true}
+  if(u&&user&&(ev==='TOKEN_REFRESHED'||ev==='SIGNED_IN')&&store!=='db'){refresh();for(const id of [...dirty])flush(id)}
   if(/access_token=|type=recovery|type=signup/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);
   if(!booted){booted=true;route()}
   else if(changed)route();
@@ -618,9 +623,9 @@ function onAuth(ev,session){
   if(!window.supabase){
     // Library didn't load (no signal). Use the remembered session so this phone's saved rounds still show;
     // anything entered is kept and saved on the next visit with a connection.
-    let s=null;try{s=JSON.parse(localStorage.getItem(SB_SESSION))}catch(e){}
+    const s=storedSession();
     booted=true;
-    if(s&&s.user&&s.user.id){startUser(s.user);loaded=true;notice='Can’t reach the server. Showing rounds saved on this phone.'}
+    if(s){startUser(s.user);loaded=true;notice='Can’t reach the server. Showing rounds saved on this phone.'}
     else auth.err='Can’t reach the server. Connect to the internet to sign in.';
     route();return;
   }
