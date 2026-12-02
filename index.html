@@ -318,11 +318,16 @@ function renderRound(){
   if(!r){head(loaded?'Round not found':'Loading…','','rounds');$('main').innerHTML=loaded?`<div class="empty">This round isn’t here anymore. It may have been deleted.</div>`:`<div class="empty">Loading round…</div>`;return}
   if(hole<0||hole>=r.holes){const f=r.par.findIndex((_,k)=>r.players.some(p=>p.s[k]==null));hole=f<0?0:f}
   head(r.course,`${fmtDate(r.date)} · ${r.holes} holes · par ${parT(r)}`,'rounds');
-  $('main').innerHTML=noteHtml()+`<section class="panel" id="panel" aria-label="Current hole"></section>
-    <h2>Leaderboard</h2><div class="board" id="board"></div>
-    <h2>Full card</h2><div class="scroll"><table id="card"></table></div>
-    <div class="legend">Circle = birdie, double circle = eagle, square = bogey, double square = double bogey or worse. Tap any cell to jump to that hole.</div>
-    <div class="foot" id="foot"></div>`;
+  const legend=`<div class="legend">Circle = birdie, double circle = eagle, square = bogey, double square = double bogey or worse. Tap any cell to ${r.done?'edit':'jump to'} that hole.</div>`;
+  // Finished rounds lead with the scorecard; the hole editor sits under it for corrections.
+  $('main').innerHTML=noteHtml()+(r.done
+    ?`<div class="scroll"><table id="card"></table></div>${legend}
+      <h2>Edit scores</h2><section class="panel" id="panel" aria-label="Edit scores"></section>
+      <h2>Leaderboard</h2><div class="board" id="board"></div>`
+    :`<section class="panel" id="panel" aria-label="Current hole"></section>
+      <h2>Leaderboard</h2><div class="board" id="board"></div>
+      <h2>Full card</h2><div class="scroll"><table id="card"></table></div>${legend}`)+
+    `<div class="foot" id="foot"></div>`;
   renderPanel();renderLower();renderFoot();
 }
 function renderPanel(pop){
@@ -645,11 +650,11 @@ document.addEventListener('click',e=>{
   if(ds.d){if(!canWrite)return;const pl=r.players[+ds.p],p=r.par[hole],v=pl.s[hole];
     pl.s[hole]=v==null?(+ds.d>0?p:p-1):Math.max(1,Math.min(15,v+ +ds.d));save(r);renderPanel(+ds.p);renderLower();return}
   if(ds.par){if(!canWrite)return;r.par[hole]=+ds.par;save(r);renderPanel();renderLower();head(r.course,`${fmtDate(r.date)} · ${r.holes} holes · par ${parT(r)}`,'rounds');return}
-  if(ds.go){hole=+ds.go;renderPanel();renderLower();if(b.tagName=='TD')window.scrollTo({top:0,behavior:'smooth'});return}
+  if(ds.go){hole=+ds.go;renderPanel();renderLower();if(b.tagName=='TD'){if(r.done)$('panel').scrollIntoView({behavior:'smooth',block:'center'});else window.scrollTo({top:0,behavior:'smooth'})}return}
   const a=ds.act;
   if(a==='prev'&&hole>0){hole--;renderPanel();renderLower()}
-  else if(a==='next'){if(hole<r.holes-1){hole++;renderPanel();renderLower()}else if(canWrite&&!r.done){r.done=true;save(r);renderPanel();renderFoot();document.querySelector('h2').scrollIntoView({behavior:'smooth'})}}
-  else if(a==='finish'){r.done=!r.done;save(r);renderPanel();renderFoot()}
+  else if(a==='next'){if(hole<r.holes-1){hole++;renderPanel();renderLower()}else if(canWrite&&!r.done){r.done=true;save(r);renderRound();window.scrollTo({top:0,behavior:'smooth'})}}
+  else if(a==='finish'){r.done=!r.done;save(r);renderRound();window.scrollTo({top:0,behavior:'smooth'})}
   else if(a==='pic')shareCard(r);
   else if(a==='copy'){
     const lines=[`${r.course} – ${fmtDate(r.date)} (${r.holes} holes, par ${parT(r)})`,...ranked(r).map((i,k)=>`${k+1}. ${r.players[i].n}: ${tot(r,i)} (${fmtRel(rel(r,i))})${played(r,i)<r.holes?' thru '+played(r,i):''}`)];
