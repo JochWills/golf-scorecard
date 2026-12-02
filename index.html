@@ -132,6 +132,9 @@ td.t,th.t{font-weight:800;background:var(--soft)}
 @keyframes blink{50%{opacity:.3}}
 .acctm .em{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
 .acctm .em b{color:var(--ink);font-weight:600}
+.pwrap{position:relative}
+.pwrap input{padding-right:76px}
+.pwt{position:absolute;right:4px;top:4px;height:40px;padding:0 12px;border-radius:9px;font-weight:600;color:var(--green2)}
 .link{color:var(--green2);font-weight:600;text-decoration:underline;min-height:44px;justify-self:center}
 .notice.good{background:light-dark(#eaf5ee,#13301f);border-color:light-dark(#b5d8c2,#2d5a3e)}
 .authmsg{text-align:center}
@@ -160,7 +163,7 @@ const LEGACY='golfRoundsV1';
 const DEF9=[4,4,3,5,4,4,3,4,5],DEF18=[...DEF9,4,5,3,4,4,3,5,4,4];
 let rounds={},store=null,db=null,canWrite=true,loaded=false,view='home',curId=null,hole=-1,notice='',armed=null,draft=null;
 let user=null,chan=null,menuOpen=false,recovering=false,booted=false;
-let auth={mode:'in',email:'',pw:'',err:'',info:'',busy:false};
+let auth={mode:'in',email:'',pw:'',pw2:'',show:false,err:'',info:'',busy:false};
 const dirty=new Set(),writing=new Set(),again=new Set(),tmr={};
 
 const today=()=>{const t=new Date();return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`};
@@ -380,7 +383,9 @@ function renderAuth(){
       :`<div><h2 style="margin:0">${m==='forgot'?'Reset your password':'Choose a new password'}</h2>${m==='forgot'?'<div class="hint">Enter your email and we’ll send you a link to reset it.</div>':''}</div>`}
     ${err}${info}
     ${m!=='reset'?`<div class="field"><label for="em">Email</label><input id="em" name="email" type="email" data-au="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" value="${esc(auth.email)}"></div>`:''}
-    ${m!=='forgot'?`<div class="field"><label for="pw">${m==='reset'?'New password':'Password'}</label><input id="pw" name="pw" type="password" data-au="pw" autocomplete="${m==='in'?'current-password':'new-password'}" value="${esc(auth.pw)}">${m==='in'?'':'<div class="hint" style="margin-top:6px">At least 8 characters.</div>'}</div>`:''}
+    ${m!=='forgot'?`<div class="field"><label for="pw">${m==='reset'?'New password':'Password'}</label><div class="pwrap"><input id="pw" name="pw" type="${auth.show?'text':'password'}" data-au="pw" autocomplete="${m==='in'?'current-password':'new-password'}" autocapitalize="none" spellcheck="false" value="${esc(auth.pw)}">
+      <button type="button" class="pwt" data-act="showpw" aria-pressed="${auth.show}" aria-label="${auth.show?'Hide password':'Show password'}">${auth.show?'Hide':'Show'}</button></div>${m==='in'?'':'<div class="hint" style="margin-top:6px">At least 8 characters.</div>'}</div>`:''}
+    ${m==='up'||m==='reset'?`<div class="field"><label for="pw2">Confirm password</label><input id="pw2" name="pw2" type="${auth.show?'text':'password'}" data-au="pw2" autocomplete="new-password" autocapitalize="none" spellcheck="false" value="${esc(auth.pw2)}"></div>`:''}
     <button class="big" type="submit" ${auth.busy?'disabled':''}>${auth.busy?'Please wait…':label}</button>
     ${m==='in'?'<button type="button" class="link" data-amode="forgot">Forgot password?</button>':''}
     ${m==='forgot'?'<button type="button" class="link" data-amode="in">Back to sign in</button>':''}
@@ -404,12 +409,14 @@ async function doAuth(f){
   const m=recovering?'reset':auth.mode,REDIRECT=window.location.origin;
   if(f.elements.email)auth.email=f.elements.email.value.trim();
   if(f.elements.pw)auth.pw=f.elements.pw.value;
+  if(f.elements.pw2)auth.pw2=f.elements.pw2.value;
   const email=auth.email,pw=auth.pw;
   auth.err='';auth.info='';
   if(!db)auth.err='Can’t reach the server. Check your connection and try again.';
   else if(m!=='reset'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))auth.err='Enter your email address.';
   else if(m==='in'&&!pw)auth.err='Enter your password.';
   else if((m==='up'||m==='reset')&&pw.length<8)auth.err='Use at least 8 characters for your password.';
+  else if((m==='up'||m==='reset')&&pw!==auth.pw2)auth.err='The two passwords don’t match. Type them again.';
   if(auth.err){renderAuth();return}
   auth.busy=true;renderAuth();
   let res;
@@ -423,7 +430,7 @@ async function doAuth(f){
   }catch(e){res={error:e}}
   auth.busy=false;
   if(res&&res.error)auth.err=friendly(res.error);
-  else if(m==='in')auth.pw='';
+  else{auth.pw='';auth.pw2=''}
   render();
 }
 async function resend(){
@@ -442,7 +449,7 @@ function render(){
 /* ---------- session lifecycle ---------- */
 function startUser(u){
   user=u;rounds={};dirty.clear();writing.clear();again.clear();loaded=false;store=db?null:'local';notice='';draft=null;armed=null;menuOpen=false;
-  auth={mode:'in',email:'',pw:'',err:'',info:'',busy:false};
+  auth={mode:'in',email:'',pw:'',pw2:'',show:false,err:'',info:'',busy:false};
   loadLocal();if(Object.keys(rounds).length)loaded=true;
   try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
   for(const id of dirty)setTimeout(()=>flush(id),0);
@@ -455,7 +462,7 @@ function endUser(){
   for(const k in tmr)clearTimeout(tmr[k]);
   try{localStorage.removeItem(ckey(uid));localStorage.removeItem(pkey(uid))}catch(e){}
   user=null;rounds={};dirty.clear();writing.clear();again.clear();loaded=false;store=null;notice='';draft=null;curId=null;armed=null;menuOpen=false;recovering=false;
-  auth={mode:'in',email:'',pw:'',err:'',info:'',busy:false};
+  auth={mode:'in',email:'',pw:'',pw2:'',show:false,err:'',info:'',busy:false};
   history.replaceState(null,'',location.pathname+location.search);view='home';
 }
 async function signOut(){
@@ -524,7 +531,9 @@ document.addEventListener('click',e=>{
   if(menuOpen&&!e.target.closest('.acct'))setMenu(false);
   const b=e.target.closest('button,td.c');if(!b)return;
   const r=rounds[curId],ds=b.dataset;
-  if(ds.amode){auth.mode=ds.amode;auth.err='';auth.info='';renderAuth();return}
+  if(ds.amode){auth.mode=ds.amode;auth.err='';auth.info='';auth.pw2='';renderAuth();return}
+  if(ds.act==='showpw'){auth.show=!auth.show;for(const id of ['pw','pw2']){const i=$(id);if(i)i.type=auth.show?'text':'password'}
+    b.textContent=auth.show?'Hide':'Show';b.setAttribute('aria-pressed',auth.show);b.setAttribute('aria-label',auth.show?'Hide password':'Show password');return}
   if(ds.act==='acct'){setMenu(!menuOpen);return}
   if(ds.act==='signout'){signOut();return}
   if(ds.act==='resend'){resend();return}
