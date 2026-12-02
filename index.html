@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="Golf scorecard for our group: rounds, live scores and leaderboards.">
 <title>Golf Scorecard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,7 +22,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 .num,h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif}
-header{background:var(--green);color:#fff;padding:calc(14px + env(safe-area-inset-top)) max(5vw,16px) 64px}
+header{background:var(--green);color:#fff;padding:14px max(5vw,16px) 64px}
 .top{max-width:760px;margin:auto}
 .back{color:#fff;opacity:.9;font-weight:600;min-height:44px;display:inline-flex;align-items:center;padding:0;text-decoration:none}
 h1{margin:0;font-size:40px;line-height:1.05;font-weight:800;text-wrap:balance;overflow-wrap:anywhere}
@@ -111,43 +111,12 @@ td.t,th.t{font-weight:800;background:var(--soft)}
 .ok{background:var(--green);color:#fff;border-color:var(--green)}
 .legend{font-size:13px;color:var(--mute);margin-top:8px}
 .msg{font-size:14px;color:var(--mute)}
-/* account + sign-in */
-.top{position:relative}
-.top.u h1{padding-right:56px}
-.acct{position:absolute;top:0;right:0;z-index:5}
-.acctb{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;background:rgba(255,255,255,.16)}
-.acctb[aria-expanded=true]{background:rgba(255,255,255,.3)}
-.acctm{position:absolute;right:0;top:52px;background:var(--card);color:var(--ink);border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.22);padding:14px;width:max-content;min-width:220px;max-width:min(320px,86vw);display:grid;gap:10px}
-.acctm[hidden]{display:none}
-.acctm hr{border:0;border-top:1px solid var(--line);margin:2px 0;width:100%}
-.acctm .hint{text-align:center}
-.acctm .msg:empty{display:none}
-.sync{display:inline-flex;align-items:center;gap:6px;padding:1px 10px 1px 8px;border-radius:99px;background:rgba(255,255,255,.14);transition:background .4s}
-.sync::before{content:"";width:8px;height:8px;border-radius:50%;background:#9be3b4;flex:none}
-.sync.busy::before{background:#ffd479}
-.sync.off::before{background:#ff9a9a}
-.sync.wait::before{background:rgba(255,255,255,.55)}
-.sync.pop{background:rgba(255,255,255,.34)}
-@media(prefers-reduced-motion:no-preference){.sync.busy::before{animation:blink 1s ease-in-out infinite}}
-@keyframes blink{50%{opacity:.3}}
-.acctm .em{font-size:14px;color:var(--mute);overflow-wrap:anywhere}
-.acctm .em b{color:var(--ink);font-weight:600}
-.pwrap{position:relative}
-.pwrap input{padding-right:76px}
-.pwt{position:absolute;right:4px;top:4px;height:40px;padding:0 12px;border-radius:9px;font-weight:600;color:var(--green2)}
-.link{color:var(--green2);font-weight:600;text-decoration:underline;min-height:44px;justify-self:center}
-.notice.good{background:light-dark(#eaf5ee,#13301f);border-color:light-dark(#b5d8c2,#2d5a3e)}
-.authmsg{text-align:center}
-.authmsg p{margin:6px 0 0}
-.rc.bin .acts{grid-column:1/-1;display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 @media(max-width:420px){.sb{width:44px;height:44px}.sc{width:50px;height:50px;font-size:28px}.hn{font-size:38px}.pb{min-width:40px}.names{grid-template-columns:minmax(0,1fr)}h1{font-size:34px}}
 @media(prefers-reduced-motion:no-preference){.sc{transition:transform .15s}.sc.pop{transform:scale(1.15)}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#1f5e3b" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#2d7a4f" media="(prefers-color-scheme: dark)">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#1f5e3b">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -159,11 +128,9 @@ td.t,th.t{font-weight:800;background:var(--soft)}
 {
 const $=id=>document.getElementById(id);
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const LEGACY='golfRoundsV1';
+const LKEY='golfRoundsV1';
 const DEF9=[4,4,3,5,4,4,3,4,5],DEF18=[...DEF9,4,5,3,4,4,3,5,4,4];
 let rounds={},store=null,db=null,canWrite=true,loaded=false,view='home',curId=null,hole=-1,notice='',armed=null,draft=null;
-let user=null,chan=null,menuOpen=false,recovering=false,booted=false;
-let auth={mode:'in',email:'',pw:'',pw2:'',show:false,err:'',info:'',busy:false};
 const dirty=new Set(),writing=new Set(),again=new Set(),tmr={};
 
 const today=()=>{const t=new Date();return `${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`};
@@ -175,9 +142,9 @@ const norm=(id,d)=>{
   const pl=(Array.isArray(d.players)?d.players:[]).slice(0,8).map((p,i)=>({n:String((p&&p.n)||'Player '+(i+1)).slice(0,20),
     s:Array.from({length:holes},(_,h)=>{const v=p&&Array.isArray(p.s)?p.s[h]:null;return Number.isFinite(v)&&v>=1&&v<=15?Math.round(v):null})}));
   if(!pl.length)return null;
-  return {id,course:String(d.course||'Untitled course').slice(0,60),date:/^\d{4}-\d{2}-\d{2}$/.test(d.date)?d.date:'',holes,par,players:pl,done:!!d.done,createdAt:+d.createdAt||0,updatedAt:+d.updatedAt||0,deleted:!!d.deleted,deletedAt:+d.deletedAt||0};
+  return {id,course:String(d.course||'Untitled course').slice(0,60),date:/^\d{4}-\d{2}-\d{2}$/.test(d.date)?d.date:'',holes,par,players:pl,done:!!d.done,createdAt:+d.createdAt||0,updatedAt:+d.updatedAt||0};
 };
-const body=r=>({course:r.course,date:r.date,holes:r.holes,par:r.par,players:r.players,done:r.done,createdAt:r.createdAt,updatedAt:r.updatedAt,deleted:!!r.deleted,deletedAt:r.deletedAt||0});
+const body=r=>({course:r.course,date:r.date,holes:r.holes,par:r.par,players:r.players,done:r.done,createdAt:r.createdAt,updatedAt:r.updatedAt});
 const tot=(r,i)=>r.players[i].s.reduce((a,v)=>a+(v||0),0);
 const played=(r,i)=>r.players[i].s.filter(v=>v!=null).length;
 const rel=(r,i)=>r.players[i].s.reduce((a,v,h)=>a+(v==null?0:v-r.par[h]),0);
@@ -185,80 +152,45 @@ const fmtRel=x=>x==0?'E':x>0?'+'+x:String(x);
 const parT=r=>r.par.reduce((a,b)=>a+b,0);
 const cls=(v,p)=>v==null?'e':v-p<=-2?'ea':v-p==-1?'b':v-p==1?'bo':v-p>=2?'db':'';
 const ranked=r=>r.players.map((_,i)=>i).sort((a,b)=>(played(r,b)>0)-(played(r,a)>0)||rel(r,a)-rel(r,b)||tot(r,a)-tot(r,b));
-const list=()=>Object.values(rounds).filter(r=>!r.deleted).sort((a,b)=>b.createdAt-a.createdAt);
-const binned=()=>Object.values(rounds).filter(r=>r.deleted).sort((a,b)=>b.deletedAt-a.deletedAt);
-const newId=()=>'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const list=()=>Object.values(rounds).sort((a,b)=>b.createdAt-a.createdAt);
 
-/* ---------- storage (Supabase), always scoped to the signed-in user ---------- */
+/* ---------- storage (Supabase) ---------- */
 const SB_URL='https://nivuheekyhknijhhwsbw.supabase.co';
 const SB_KEY='sb_publishable_KD0VeFr5HKu2pvSN_g6OSg_AVvBShiN';
-const SB_SESSION='sb-nivuheekyhknijhhwsbw-auth-token';
 const TABLE='golf_rounds';
-const ckey=uid=>'golfRounds:'+uid, pkey=uid=>'golfPending:'+uid;
-function loadLocal(){
-  if(!user)return;
-  try{const o=JSON.parse(localStorage.getItem(ckey(user.id)))||{};for(const k in o){const r=norm(k,o[k]);if(r)rounds[k]=r}}catch(e){}
-  try{for(const id of JSON.parse(localStorage.getItem(pkey(user.id)))||[])if(rounds[id])dirty.add(id)}catch(e){}
-}
-function saveLocal(){if(!user)return;try{localStorage.setItem(ckey(user.id),JSON.stringify(rounds))}catch(e){}savePending()}
-function savePending(){if(!user)return;try{localStorage.setItem(pkey(user.id),JSON.stringify([...new Set([...dirty,...writing])]))}catch(e){}}
-function syncState(){
-  if(!store)return 'wait';
-  const pending=dirty.size||writing.size;
-  if(store==='local'||(pending&&!navigator.onLine))return 'off';
-  return pending?'busy':'ok';
-}
+function loadLocal(){try{const o=JSON.parse(localStorage.getItem(LKEY))||{};for(const k in o){const r=norm(k,o[k]);if(r)rounds[k]=r}}catch(e){}}
+function saveLocal(){try{localStorage.setItem(LKEY,JSON.stringify(rounds))}catch(e){}}
 function syncText(){
-  const s=syncState();
-  if(s==='off')return dirty.size||writing.size?'No signal · will save when back online':'Offline · saved on this phone';
-  return {wait:'Connecting…',busy:'Saving…',ok:'All changes saved'}[s];
+  if(!store)return 'Connecting…';
+  if(store==='local')return 'Offline · saved on this phone';
+  return dirty.size||writing.size?'Saving…':'All changes saved';
 }
-let lastSync='';
-function setSync(){
-  const e=$('sync');if(!e)return;const s=syncState();
-  e.textContent=syncText();e.className='sync '+s;
-  if(s==='ok'&&lastSync==='busy'){e.classList.add('pop');e.textContent='Saved ✓';setTimeout(()=>{e.classList.remove('pop');if(e.textContent==='Saved ✓')e.textContent=syncText()},1500)}
-  lastSync=s;
-}
+function setSync(){const e=$('sync');if(e)e.textContent=syncText()}
 function save(r,now){
-  r.updatedAt=Date.now();dirty.add(r.id);saveLocal();
-  setSync();clearTimeout(tmr[r.id]);tmr[r.id]=setTimeout(()=>flush(r.id),now?0:600);
+  r.updatedAt=Date.now();saveLocal();
+  dirty.add(r.id);setSync();clearTimeout(tmr[r.id]);tmr[r.id]=setTimeout(()=>flush(r.id),now?0:600);
 }
 async function flush(id){
-  if(!rounds[id]){dirty.delete(id);savePending();setSync();return}
-  if(!db||!user){setTimeout(()=>flush(id),4000);return}
+  if(!db){setTimeout(()=>flush(id),4000);return}
   if(writing.has(id)){again.add(id);return}
-  dirty.delete(id);const r=rounds[id],uid=user.id;
+  dirty.delete(id);const r=rounds[id];if(!r){setSync();return}
   writing.add(id);setSync();
-  const {error}=await db.from(TABLE).upsert({id,user_id:uid,data:body(r),created_at:r.createdAt,updated_at:new Date().toISOString()});
+  const {error}=await db.from(TABLE).upsert({id,data:body(r),created_at:r.createdAt,updated_at:new Date().toISOString()});
   writing.delete(id);
-  if(!user||user.id!==uid)return; // signed out while saving
   if(error){dirty.add(id);notice='Couldn’t save just now (no signal?). Your scores are kept on this phone and will retry.';render();setTimeout(()=>flush(id),5000)}
   else if(notice.startsWith('Couldn'))notice='';
-  savePending();
   if(again.has(id)){again.delete(id);flush(id)}
   setSync();
 }
 function fail(e){notice='Something went wrong talking to the server. Try again in a moment.';render()}
 /* ---------- views ---------- */
-const ACCT_SVG='<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7z" fill="currentColor"/></svg>';
-const acctHtml=()=>user?`<div class="acct"><button class="acctb" data-act="acct" aria-haspopup="true" aria-expanded="${menuOpen}" aria-label="Account">${ACCT_SVG}</button>
-  <div class="acctm" ${menuOpen?'':'hidden'}><div class="em">Signed in as<br><b>${esc(user.email||'')}</b></div><hr>
-  <button class="ghost" data-act="backup">Back up my rounds</button><button class="ghost" data-act="restore">Restore from backup</button>
-  <div class="hint" id="bkinfo">${bkText()}</div><span class="msg" id="amsg" role="status"></span><hr>
-  <button class="ghost" data-act="signout">Sign out</button><input type="file" id="rf" accept="application/json,.json" hidden></div></div>`:'';
-const bkey=uid=>'golfLastBackup:'+uid;
-function bkText(){let t=0;try{t=+localStorage.getItem(bkey(user.id))||0}catch(e){}
-  return t?'Last backup '+new Date(t).toLocaleDateString('en-ZA',{day:'numeric',month:'short',year:'numeric'}):'Not backed up yet'}
-function setMenu(o){menuOpen=o;const m=document.querySelector('.acctm'),b=document.querySelector('.acctb');if(m)m.hidden=!o;if(b)b.setAttribute('aria-expanded',o)}
 function head(title,sub,backTo){
-  $('head').classList.toggle('u',!!user);
-  $('head').innerHTML=`${acctHtml()}${backTo?`<a class="back" href="#${backTo}">‹ All rounds</a>`:''}<h1>${esc(title)}</h1><div class="sub">${sub?esc(sub)+' · ':''}<span id="sync" class="sync ${syncState()}" role="status">${esc(syncText())}</span></div>`;
+  $('head').innerHTML=`${backTo?`<a class="back" href="#${backTo}">‹ All rounds</a>`:''}<h1>${esc(title)}</h1><div class="sub">${sub?esc(sub)+' · ':''}<span id="sync">${esc(syncText())}</span></div>`;
 }
 const noteHtml=()=>notice?`<div class="notice" role="status">${esc(notice)}</div>`:'';
 
 function renderHome(){
-  const L=list(),B=binned();
+  const L=list();
   head('Golf rounds',loaded?`${L.length} saved round${L.length==1?'':'s'}`:'');
   let h=noteHtml();
   if(canWrite)h+=`<a class="big" href="#new" style="text-decoration:none">+ New round</a>`;
@@ -271,9 +203,6 @@ function renderHome(){
     return `<button class="rc" data-open="${esc(r.id)}"><span class="cn">${esc(r.course)}</span><span class="st ${r.done?'':'live'}">${st}</span>
       <span class="meta">${esc(fmtDate(r.date))} · ${r.holes} holes · ${r.players.length} player${r.players.length==1?'':'s'}</span>
       ${ps?`<span class="ps">${ps}</span>`:''}</button>`}).join('')}</div>`;
-  if(loaded&&B.length)h+=`<h2>Recently deleted</h2><div class="list">${B.map(r=>`<div class="rc bin"><span class="cn">${esc(r.course)}</span>
-      <span class="meta">${esc(fmtDate(r.date))} · ${r.holes} holes · ${r.players.length} player${r.players.length==1?'':'s'}</span>
-      <span class="acts"><button class="ghost ok" data-undel="${esc(r.id)}">Restore</button><button class="ghost ${armed==='p'+r.id?'danger':''}" data-purge="${esc(r.id)}">${armed==='p'+r.id?'Tap again to delete forever':'Delete forever'}</button></span></div>`).join('')}</div>`;
   $('main').innerHTML=h;
 }
 
@@ -303,18 +232,17 @@ function findPars(course,holes){const c=course.trim().toLowerCase();if(!c)return
 function parHint(){const e=$('parhint');if(!e)return;const p=findPars(draft.course,draft.holes);
   e.textContent=p?`Pars copied from your last ${draft.holes}-hole round here (par ${p.reduce((a,b)=>a+b,0)}).`:`Pars start at a standard par ${draft.holes==18?72:36}; set each hole's par as you play.`}
 function startRound(){
-  const id=newId();
+  const id='r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
   const holes=draft.holes;
   const r={id,course:draft.course.trim()||'Untitled course',date:draft.date||today(),holes,
     par:findPars(draft.course,holes)||(holes==18?DEF18:DEF9).slice(),
     players:Array.from({length:draft.n},(_,i)=>({n:(draft.names[i]||'').trim()||'Player '+(i+1),s:Array(holes).fill(null)})),
-    done:false,createdAt:Date.now(),updatedAt:Date.now(),deleted:false,deletedAt:0};
+    done:false,createdAt:Date.now(),updatedAt:Date.now()};
   rounds[id]=r;save(r,true);draft=null;location.hash='r-'+id;
 }
 
 function renderRound(){
   const r=rounds[curId];
-  if(r&&r.deleted){head(r.course,'','rounds');$('main').innerHTML=`<div class="empty">This round is in Recently deleted.<div class="foot" style="justify-content:center;margin-top:14px"><button class="ghost ok" data-undel="${esc(r.id)}">Restore round</button></div></div>`;return}
   if(!r){head(loaded?'Round not found':'Loading…','','rounds');$('main').innerHTML=loaded?`<div class="empty">This round isn’t here anymore. It may have been deleted.</div>`:`<div class="empty">Loading round…</div>`;return}
   if(hole<0||hole>=r.holes){const f=r.par.findIndex((_,k)=>r.players.some(p=>p.s[k]==null));hole=f<0?0:f}
   head(r.course,`${fmtDate(r.date)} · ${r.holes} holes · par ${parT(r)}`,'rounds');
@@ -360,159 +288,7 @@ function renderFoot(){
     (canWrite?`<button class="ghost ${armed==r.id?'danger':''}" data-act="del">${armed==r.id?'Tap again to delete':'Delete round'}</button>`:'')+
     `<span class="msg" id="msg" role="status"></span>`;
 }
-
-/* ---------- sign-in screen ---------- */
-function renderAuth(){
-  const m=recovering?'reset':auth.mode;
-  $('head').classList.remove('u');
-  $('head').innerHTML=`<h1>Golf rounds</h1><div class="sub">${m==='reset'?'Choose a new password':'Your scorecards, private to you'}</div>`;
-  const err=auth.err?`<div class="notice" role="alert">${esc(auth.err)}</div>`:'';
-  const info=auth.info?`<div class="notice good" role="status">${esc(auth.info)}</div>`:'';
-  if(m==='check'||m==='sent'){
-    $('main').innerHTML=`<div class="panel form"><div class="authmsg"><svg width="56" height="56" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2" fill="none" stroke="var(--green2)" stroke-width="1.6"/><path d="M3 6.5l9 6.5 9-6.5" fill="none" stroke="var(--red)" stroke-width="1.6"/></svg>
-      <h2 style="margin:6px 0 0">${m==='check'?'Check your email to confirm':'Check your email'}</h2>
-      <p>We sent a link to <b>${esc(auth.email)}</b>. ${m==='check'?'Tap it to confirm your account, then you’ll be signed in.':'Tap it to choose a new password.'}</p>
-      <p class="hint">Can’t find it? Check your spam folder.</p></div>${err}${info}
-      ${m==='check'?`<button class="ghost" data-act="resend" ${auth.busy?'disabled':''}>${auth.busy?'Sending…':'Resend email'}</button>`:''}
-      <button type="button" class="link" data-amode="in">Back to sign in</button></div>`;
-    return;
-  }
-  const label={in:'Sign in',up:'Create account',forgot:'Send reset link',reset:'Save new password'}[m];
-  $('main').innerHTML=`<form class="panel form" id="af" novalidate>
-    ${m==='in'||m==='up'?`<div class="seg" role="group" aria-label="Sign in or create an account"><button type="button" data-amode="in" aria-pressed="${m==='in'}">Sign in</button><button type="button" data-amode="up" aria-pressed="${m==='up'}">Create account</button></div>`
-      :`<div><h2 style="margin:0">${m==='forgot'?'Reset your password':'Choose a new password'}</h2>${m==='forgot'?'<div class="hint">Enter your email and we’ll send you a link to reset it.</div>':''}</div>`}
-    ${err}${info}
-    ${m!=='reset'?`<div class="field"><label for="em">Email</label><input id="em" name="email" type="email" data-au="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" value="${esc(auth.email)}"></div>`:''}
-    ${m!=='forgot'?`<div class="field"><label for="pw">${m==='reset'?'New password':'Password'}</label><div class="pwrap"><input id="pw" name="pw" type="${auth.show?'text':'password'}" data-au="pw" autocomplete="${m==='in'?'current-password':'new-password'}" autocapitalize="none" spellcheck="false" value="${esc(auth.pw)}">
-      <button type="button" class="pwt" data-act="showpw" aria-pressed="${auth.show}" aria-label="${auth.show?'Hide password':'Show password'}">${auth.show?'Hide':'Show'}</button></div>${m==='in'?'':'<div class="hint" style="margin-top:6px">At least 8 characters.</div>'}</div>`:''}
-    ${m==='up'||m==='reset'?`<div class="field"><label for="pw2">Confirm password</label><input id="pw2" name="pw2" type="${auth.show?'text':'password'}" data-au="pw2" autocomplete="new-password" autocapitalize="none" spellcheck="false" value="${esc(auth.pw2)}"></div>`:''}
-    <button class="big" type="submit" ${auth.busy?'disabled':''}>${auth.busy?'Please wait…':label}</button>
-    ${m==='in'?'<button type="button" class="link" data-amode="forgot">Forgot password?</button>':''}
-    ${m==='forgot'?'<button type="button" class="link" data-amode="in">Back to sign in</button>':''}
-  </form>`;
-}
-function friendly(e){
-  const m=String((e&&(e.message||e))||'').toLowerCase();
-  if(/invalid login|invalid credentials/.test(m))return 'That email and password don’t match. Check them, or use “Forgot password?”.';
-  if(/not confirmed/.test(m))return 'You haven’t confirmed your email yet. Tap the link we sent you, then sign in.';
-  if(/already registered|already been registered|already exists/.test(m))return 'There’s already an account with that email. Sign in instead.';
-  if(/rate limit|too many|security purposes/.test(m))return 'Too many attempts. Wait a minute and try again.';
-  if(/should be different|same.*password/.test(m))return 'Choose a password that’s different from your old one.';
-  if(/password/.test(m)&&/short|least|weak|characters|pwned|leaked/.test(m))return 'That password is too weak or too common. Use at least 8 characters, mixing letters and numbers.';
-  if(/email/.test(m)&&/invalid|format/.test(m))return 'That email address doesn’t look right.';
-  if(/expired|otp|invalid.*link|access_denied/.test(m))return 'That link has expired or was already used. Request a new one.';
-  if(/signups? not allowed|signup.*disabled/.test(m))return 'New accounts are switched off at the moment.';
-  if(/fetch|network|load failed|timeout/.test(m))return 'Can’t reach the server. Check your connection and try again.';
-  return (e&&e.message)||'Something went wrong. Please try again.';
-}
-async function doAuth(f){
-  const m=recovering?'reset':auth.mode,REDIRECT=window.location.origin;
-  if(f.elements.email)auth.email=f.elements.email.value.trim();
-  if(f.elements.pw)auth.pw=f.elements.pw.value;
-  if(f.elements.pw2)auth.pw2=f.elements.pw2.value;
-  const email=auth.email,pw=auth.pw;
-  auth.err='';auth.info='';
-  if(!db)auth.err='Can’t reach the server. Check your connection and try again.';
-  else if(m!=='reset'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))auth.err='Enter your email address.';
-  else if(m==='in'&&!pw)auth.err='Enter your password.';
-  else if((m==='up'||m==='reset')&&pw.length<8)auth.err='Use at least 8 characters for your password.';
-  else if((m==='up'||m==='reset')&&pw!==auth.pw2)auth.err='The two passwords don’t match. Type them again.';
-  if(auth.err){renderAuth();return}
-  auth.busy=true;renderAuth();
-  let res;
-  try{
-    if(m==='in')res=await db.auth.signInWithPassword({email,password:pw});
-    else if(m==='up'){res=await db.auth.signUp({email,password:pw,options:{data:{app:'golf'},emailRedirectTo:REDIRECT}});
-      if(!res.error&&!(res.data&&res.data.session)){auth.mode='check';auth.pw=''}}
-    else if(m==='forgot'){res=await db.auth.resetPasswordForEmail(email,{redirectTo:REDIRECT});if(!res.error)auth.mode='sent'}
-    else {res=await db.auth.updateUser({password:pw});
-      if(!res.error){recovering=false;auth.mode='in';auth.pw='';notice='Password updated.';setTimeout(()=>{if(notice==='Password updated.'){notice='';render()}},4000)}}
-  }catch(e){res={error:e}}
-  auth.busy=false;
-  if(res&&res.error)auth.err=friendly(res.error);
-  else{auth.pw='';auth.pw2=''}
-  render();
-}
-async function resend(){
-  if(!db||auth.busy)return;
-  auth.busy=true;auth.err='';auth.info='';renderAuth();
-  let res;try{res=await db.auth.resend({type:'signup',email:auth.email,options:{emailRedirectTo:window.location.origin}})}catch(e){res={error:e}}
-  auth.busy=false;if(res.error)auth.err=friendly(res.error);else auth.info='Sent again. It can take a minute to arrive.';
-  renderAuth();
-}
-
-function render(){
-  if(!user||recovering){if(booted)renderAuth();return}
-  if(view==='new')renderNew();else if(view==='round')renderRound();else renderHome();
-}
-
-/* ---------- session lifecycle ---------- */
-function startUser(u){
-  user=u;rounds={};dirty.clear();writing.clear();again.clear();loaded=false;store=db?null:'local';notice='';draft=null;armed=null;menuOpen=false;
-  auth={mode:'in',email:'',pw:'',pw2:'',show:false,err:'',info:'',busy:false};
-  loadLocal();if(Object.keys(rounds).length)loaded=true;
-  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
-  for(const id of dirty)setTimeout(()=>flush(id),0);
-  if(db){refresh();subscribe()}
-}
-function endUser(){
-  if(!user)return;
-  const uid=user.id;
-  if(chan&&db){db.removeChannel(chan);chan=null}
-  for(const k in tmr)clearTimeout(tmr[k]);
-  try{localStorage.removeItem(ckey(uid));localStorage.removeItem(pkey(uid))}catch(e){}
-  user=null;rounds={};dirty.clear();writing.clear();again.clear();loaded=false;store=null;notice='';draft=null;curId=null;armed=null;menuOpen=false;recovering=false;
-  auth={mode:'in',email:'',pw:'',pw2:'',show:false,err:'',info:'',busy:false};
-  history.replaceState(null,'',location.pathname+location.search);view='home';
-}
-async function signOut(){
-  if((dirty.size||writing.size)&&!confirm('Some scores haven’t reached the server yet (no signal?). If you sign out now they’ll be lost. Sign out anyway?'))return;
-  setMenu(false);
-  if(db){try{await db.auth.signOut({scope:'local'})}catch(e){}}
-  else{try{localStorage.removeItem(SB_SESSION)}catch(e){}}
-  endUser();render();
-}
-function subscribe(){
-  if(!db||!user)return;
-  if(chan)db.removeChannel(chan);
-  const uid=user.id;
-  chan=db.channel('golf:'+uid).on('postgres_changes',{event:'*',schema:'public',table:TABLE,filter:'user_id=eq.'+uid},p=>{
-    if(!user||user.id!==uid)return;
-    const next={...rounds};
-    if(p.eventType==='DELETE'){const id=p.old&&p.old.id;if(id&&!dirty.has(id)&&!writing.has(id))delete next[id]}
-    else if(p.new&&p.new.id&&p.new.user_id===uid&&!dirty.has(p.new.id)&&!writing.has(p.new.id)){const r=norm(p.new.id,p.new.data);if(r)next[r.id]=r}
-    commit(next);
-  }).subscribe();
-}
-
-/* ---------- backup / restore ---------- */
-function backup(){
-  const all=Object.values(rounds).sort((a,b)=>b.createdAt-a.createdAt).map(r=>({id:r.id,...body(r)}));
-  const blob=new Blob([JSON.stringify({app:'golf-scorecard',version:1,exportedAt:new Date().toISOString(),rounds:all},null,2)],{type:'application/json'});
-  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`golf-rounds-${today()}.json`;
-  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-  try{localStorage.setItem(bkey(user.id),Date.now())}catch(e){}
-  const bi=$('bkinfo');if(bi)bi.textContent=bkText();
-  flash(`Downloaded ${all.length} round${all.length==1?'':'s'}`,'amsg');
-}
-async function restoreFile(file){
-  if(!file)return;
-  if(file.size>5e6){flash('That file is too big to be a backup','amsg');return}
-  let items;
-  try{const o=JSON.parse(await file.text());items=Array.isArray(o)?o:o&&Array.isArray(o.rounds)?o.rounds:null}catch(e){items=null}
-  if(!items){flash('That file isn’t a golf rounds backup','amsg');return}
-  let n=0;
-  for(const it of items){
-    if(!it||typeof it!=='object')continue;
-    // Match an existing round of yours by id, or by when it was created. Anything else gets a fresh id.
-    const mine=(typeof it.id==='string'&&rounds[it.id])||Object.values(rounds).find(x=>x.createdAt&&x.createdAt===+it.createdAt&&x.course===String(it.course||'').slice(0,60));
-    const r=norm(mine?mine.id:newId(),it);if(!r)continue;
-    if(mine&&mine.updatedAt>=r.updatedAt)continue;
-    if(!r.createdAt)r.createdAt=Date.now();
-    rounds[r.id]=r;save(r,true);n++;
-  }
-  render();flash(n?`Restored ${n} round${n==1?'':'s'}`:'Nothing new in that backup','amsg');
-}
+function render(){if(view==='new')renderNew();else if(view==='round')renderRound();else renderHome()}
 
 /* ---------- routing ---------- */
 function route(){
@@ -525,30 +301,10 @@ function route(){
 addEventListener('hashchange',route);
 
 /* ---------- events ---------- */
-const flash=(t,id='msg')=>{const e=$(id);if(e){e.textContent=t;setTimeout(()=>{if(e)e.textContent=''},2500)}};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuOpen){setMenu(false);const b=document.querySelector('.acctb');b&&b.focus()}});
+const flash=t=>{const e=$('msg');if(e){e.textContent=t;setTimeout(()=>{if(e)e.textContent=''},2500)}};
 document.addEventListener('click',e=>{
-  if(menuOpen&&!e.target.closest('.acct'))setMenu(false);
   const b=e.target.closest('button,td.c');if(!b)return;
   const r=rounds[curId],ds=b.dataset;
-  if(ds.amode){auth.mode=ds.amode;auth.err='';auth.info='';auth.pw2='';renderAuth();return}
-  if(ds.act==='showpw'){auth.show=!auth.show;for(const id of ['pw','pw2']){const i=$(id);if(i)i.type=auth.show?'text':'password'}
-    b.textContent=auth.show?'Hide':'Show';b.setAttribute('aria-pressed',auth.show);b.setAttribute('aria-label',auth.show?'Hide password':'Show password');return}
-  if(ds.act==='acct'){setMenu(!menuOpen);return}
-  if(ds.act==='signout'){signOut();return}
-  if(ds.act==='resend'){resend();return}
-  if(ds.act==='backup'){backup();return}
-  if(ds.act==='restore'){const f=$('rf');if(f){f.value='';f.click()}return}
-  if(ds.undel){const x=rounds[ds.undel];if(x){x.deleted=false;x.deletedAt=0;save(x,true);render()}return}
-  if(ds.purge){
-    const id=ds.purge;
-    if(armed!=='p'+id){armed='p'+id;renderHome();setTimeout(()=>{if(armed==='p'+id){armed=null;if(view==='home')renderHome()}},3000);return}
-    const x=rounds[id];armed=null;if(!x)return;
-    clearTimeout(tmr[id]);dirty.delete(id);delete rounds[id];saveLocal();renderHome();
-    if(db&&user)db.from(TABLE).delete().eq('id',id).eq('user_id',user.id).then(({error})=>{
-      if(error){rounds[id]=x;saveLocal();notice='Couldn’t delete that round forever (no signal?). Try again in a moment.';render()}});
-    return;
-  }
   if(ds.open){location.hash='r-'+ds.open;return}
   if(ds.holes){draft.holes=+ds.holes;renderNew();return}
   if(ds.pc){draft.n=Math.max(1,Math.min(8,draft.n+ +ds.pc));renderNew();return}
@@ -567,26 +323,26 @@ document.addEventListener('click',e=>{
   }
   else if(a==='del'){
     if(armed!==r.id){armed=r.id;renderFoot();setTimeout(()=>{if(armed===r.id){armed=null;renderFoot()}},3000);return}
-    // Soft delete: the round moves to Recently deleted and can be restored.
-    r.deleted=true;r.deletedAt=Date.now();armed=null;save(r,true);
+    const id=r.id;clearTimeout(tmr[id]);dirty.delete(id);delete rounds[id];armed=null;
+    saveLocal();if(db)db.from(TABLE).delete().eq('id',id).then(({error})=>{if(error)fail(error)});
     location.hash='rounds';
   }
 });
 document.addEventListener('input',e=>{
   const t=e.target,ds=t.dataset;
-  if(ds.au){auth[ds.au]=ds.au==='email'?t.value.trim():t.value;return}
   if(ds.dr){draft[ds.dr]=t.value;if(ds.dr==='course')parHint();return}
   if(ds.pname!=null){draft.names[+ds.pname]=t.value;return}
   if(ds.name!=null){const r=rounds[curId];if(!r)return;r.players[+ds.name].n=t.value.slice(0,20);save(r);renderLower()}
 });
-document.addEventListener('change',e=>{if(e.target.id==='rf')restoreFile(e.target.files[0])});
 document.addEventListener('focusout',e=>{
   const ds=e.target.dataset;if(ds.name==null)return;const r=rounds[curId];if(!r)return;
   const pl=r.players[+ds.name];if(!pl.n.trim()){pl.n='Player '+(+ds.name+1);save(r);renderPanel();renderLower()}
 });
-document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='nf')startRound();else if(e.target.id==='af'&&!auth.busy)doAuth(e.target)});
+document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='nf')startRound()});
 
 /* ---------- start ---------- */
+loadLocal();if(Object.keys(rounds).length)loaded=true;
+route();
 function applyRemote(list){
   const next={};
   for(const row of list){
@@ -604,47 +360,23 @@ function commit(next){
   if(view==='home'||(view==='round'&&(first||curChanged)&&!typing))render();else setSync();
 }
 async function refresh(){
-  if(!db||!user)return;
-  const uid=user.id;
-  const {data,error}=await db.from(TABLE).select('id,data').eq('user_id',uid).order('created_at',{ascending:false}).limit(1000);
-  if(!user||user.id!==uid)return;
+  if(!db)return;
+  const {data,error}=await db.from(TABLE).select('id,data').order('created_at',{ascending:false}).limit(500);
   if(error){store='local';loaded=true;notice='Can’t reach the server. Showing rounds saved on this phone.';render();return}
   store='db';if(notice.startsWith('Can'))notice='';applyRemote(data||[]);
 }
-function storedSession(){try{const s=JSON.parse(localStorage.getItem(SB_SESSION));return s&&s.user&&s.user.id?s:null}catch(e){return null}}
-function onAuth(ev,session){
-  let u=session&&session.user||null;
-  // No signal and the hourly token has lapsed: stay signed in with the saved login; it renews once back online.
-  if(!u&&ev==='INITIAL_SESSION'){const s=storedSession();if(s)u=s.user}
-  if(ev==='PASSWORD_RECOVERY')recovering=true;
-  if(session&&db)db.realtime.setAuth(session.access_token);
-  let changed=ev==='PASSWORD_RECOVERY';
-  if(u&&(!user||user.id!==u.id)){startUser(u);changed=true}
-  else if(u)user=u;
-  else if(!u&&user&&ev==='SIGNED_OUT'){endUser();changed=true}
-  if(u&&user&&(ev==='TOKEN_REFRESHED'||ev==='SIGNED_IN')&&store!=='db'){refresh();for(const id of [...dirty])flush(id)}
-  if(/access_token=|type=recovery|type=signup/.test(location.hash))history.replaceState(null,'',location.pathname+location.search);
-  if(!booted){booted=true;route()}
-  else if(changed)route();
-}
-(()=>{
-  try{localStorage.removeItem(LEGACY)}catch(e){} // old shared cache from before sign-in existed
-  const hp=new URLSearchParams(location.hash.slice(1));
-  if(hp.get('error_description')||hp.get('error')){auth.err=friendly(hp.get('error_description')||hp.get('error'));history.replaceState(null,'',location.pathname+location.search)}
-  if(!window.supabase){
-    // Library didn't load (no signal). Use the remembered session so this phone's saved rounds still show;
-    // anything entered is kept and saved on the next visit with a connection.
-    const s=storedSession();
-    booted=true;
-    if(s){startUser(s.user);loaded=true;notice='Can’t reach the server. Showing rounds saved on this phone.'}
-    else auth.err='Can’t reach the server. Connect to the internet to sign in.';
-    route();return;
-  }
-  db=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-  db.auth.onAuthStateChange((ev,session)=>{setTimeout(()=>onAuth(ev,session),0)});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&user)refresh()});
-  addEventListener('offline',setSync);
-  addEventListener('online',()=>{if(!user)return;refresh();for(const id of Object.keys(rounds))if(dirty.has(id))flush(id)});
+(async()=>{
+  if(!window.supabase){store='local';loaded=true;notice='Can’t reach the server. Showing rounds saved on this phone.';render();return}
+  db=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false}});
+  await refresh();
+  db.channel('golf').on('postgres_changes',{event:'*',schema:'public',table:TABLE},p=>{
+    const next={...rounds};
+    if(p.eventType==='DELETE'){const id=p.old&&p.old.id;if(id&&!dirty.has(id)&&!writing.has(id))delete next[id]}
+    else if(p.new&&p.new.id&&!dirty.has(p.new.id)&&!writing.has(p.new.id)){const r=norm(p.new.id,p.new.data);if(r)next[r.id]=r}
+    commit(next);
+  }).subscribe();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+  addEventListener('online',()=>{refresh();for(const id of Object.keys(rounds))if(dirty.has(id))flush(id)});
 })();
 }
 </script>
