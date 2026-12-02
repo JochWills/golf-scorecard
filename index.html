@@ -357,8 +357,97 @@ function renderFoot(){
   const r=rounds[curId];if(!r||!$('foot'))return;
   $('foot').innerHTML=(canWrite?`<button class="ghost ${r.done?'':'ok'}" data-act="finish">${r.done?'Reopen round':'Finish round'}</button>`:'')+
     `<button class="ghost" data-act="copy">Copy results</button>`+
+    `<button class="ghost" data-act="pic">Save / share picture</button>`+
     (canWrite?`<button class="ghost ${armed==r.id?'danger':''}" data-act="del">${armed==r.id?'Tap again to delete':'Delete round'}</button>`:'')+
     `<span class="msg" id="msg" role="status"></span>`;
+}
+
+/* ---------- scorecard picture ---------- */
+function cardImage(r){
+  const C={bg:'#f3f5ef',card:'#fff',ink:'#122017',mute:'#5f6f64',line:'#dbe3d8',green:'#1f5e3b',soft:'#f7f9f5',red:'#d7262e',birdie:'#d7262e',eagle:'#b8860b',bogey:'#1d4f91'};
+  const g=document.createElement('canvas').getContext('2d'),cv=g.canvas;
+  const segs=r.holes==18?[[0,9,'Out'],[9,18,'In']]:[[0,9,null]],cols=[];
+  for(const [f,t,lab] of segs){for(let h=f;h<t;h++)cols.push({h,w:44});if(lab)cols.push({f,t,lab,w:58})}
+  cols.push({lab:'Tot',tot:1,w:58},{lab:'±',rel:1,w:58});
+  const P=32,NW=150,RH=44,LR=48,HEAD=124,n=r.players.length;
+  const tw=NW+cols.reduce((a,c)=>a+c.w,0),W=Math.max(720,tw+P*2),tx=Math.round((W-tw)/2),th=(n+2)*RH;
+  const H=HEAD+114+n*LR+th+56,S=2;
+  cv.width=W*S;cv.height=H*S;g.scale(S,S);g.textBaseline='middle';
+  const F=(w,px,c)=>`${w} ${px}px ${c?'"Barlow Condensed",':''}Barlow,system-ui,sans-serif`;
+  const fit=(t,mw)=>{t=String(t);if(g.measureText(t).width<=mw)return t;while(t.length>1&&g.measureText(t+'…').width>mw)t=t.slice(0,-1);return t+'…'};
+  const rr=(x,y,w,h,q)=>{g.beginPath();g.moveTo(x+q,y);g.arcTo(x+w,y,x+w,y+h,q);g.arcTo(x+w,y+h,x,y+h,q);g.arcTo(x,y+h,x,y,q);g.arcTo(x,y,x+w,y,q);g.closePath()};
+  const text=(t,x,y,font,col,align='left')=>{g.font=font;g.fillStyle=col;g.textAlign=align;g.fillText(t,x,y)};
+  const mark=(x,y,cl)=>{g.lineWidth=1.6;
+    if(cl==='b'){g.strokeStyle=C.birdie;g.beginPath();g.arc(x,y,14,0,7);g.stroke()}
+    else if(cl==='ea'){g.strokeStyle=C.eagle;for(const q of [16,12]){g.beginPath();g.arc(x,y,q,0,7);g.stroke()}}
+    else if(cl==='bo'){g.strokeStyle=C.bogey;g.strokeRect(x-13,y-13,26,26)}
+    else if(cl==='db'){g.strokeStyle=C.bogey;g.strokeRect(x-15,y-15,30,30);g.strokeRect(x-11,y-11,22,22)}};
+  const colOf=cl=>cl==='b'?C.birdie:cl==='ea'?C.eagle:cl==='bo'||cl==='db'?C.bogey:C.ink;
+  const sum=(a,f,t)=>a.slice(f,t).reduce((s,v)=>s+(v||0),0);
+  // background + green band
+  g.fillStyle=C.bg;g.fillRect(0,0,W,H);g.fillStyle=C.green;g.fillRect(0,0,W,HEAD);
+  const maxP=Math.max(...r.players.map((_,i)=>played(r,i)));
+  const st=r.done?'Final':maxP?`Thru ${maxP}`:'Not started';
+  g.font=F(600,15);const sw=g.measureText(st).width+24;
+  rr(W-P-sw,30,sw,28,14);g.fillStyle=r.done?'rgba(255,255,255,.2)':C.red;g.fill();
+  text(st,W-P-sw/2,44,F(600,15),'#fff','center');
+  g.font=F(800,44,1);text(fit(r.course,W-P*2-sw-20),P,46,F(800,44,1),'#fff');
+  g.globalAlpha=.88;text(`${fmtDate(r.date)} · ${r.holes} holes · par ${parT(r)}`,P,92,F(500,18),'#fff');g.globalAlpha=1;
+  // leaderboard
+  let y=HEAD+34;text('Leaderboard',P,y,F(700,26,1),C.ink);y+=26;
+  let pos=0,last=null;
+  ranked(r).forEach((i,k)=>{
+    const has=played(r,i)>0,key=has?rel(r,i):null;if(key!==last){pos=k+1;last=key}
+    const top=y+k*LR,h=LR-8,cy=top+h/2,rv=has?rel(r,i):0;
+    rr(P,top,W-P*2,h,10);g.fillStyle=C.card;g.fill();g.strokeStyle=C.line;g.lineWidth=1;g.stroke();
+    text(has?String(pos):'–',P+16,cy,F(800,24,1),has&&pos==1?C.red:C.mute);
+    if(has){text(fmtRel(rv),W-P-16,cy,F(800,24,1),rv<0?C.birdie:C.ink,'right');text(String(tot(r,i)),W-P-80,cy,F(700,19,1),C.mute,'right')}
+    g.font=F(600,17);const nm=fit(r.players[i].n,W-P*2-300);text(nm,P+52,cy,F(600,17),C.ink);
+    g.font=F(600,17);const nw=g.measureText(nm).width;
+    text(has?(played(r,i)==r.holes?'Finished':'Thru '+played(r,i)):'Not started',P+52+nw+10,cy+1,F(400,14),C.mute);
+  });
+  y+=n*LR+30;text('Full card',P,y,F(700,26,1),C.ink);y+=24;
+  // full card table
+  let cx=tx+NW;const X=cols.map(c=>{const m=cx+c.w/2;cx+=c.w;return m});
+  g.save();rr(tx,y,tw,th,12);g.fillStyle=C.card;g.fill();g.clip();
+  cols.forEach((c,k)=>{if(c.h==null){g.fillStyle=C.soft;g.fillRect(X[k]-c.w/2,y,c.w,th)}});
+  g.fillStyle=C.green;g.fillRect(tx,y+RH,tw,RH);
+  g.strokeStyle=C.line;g.lineWidth=1;
+  for(let k=2;k<n+2;k++){g.beginPath();g.moveTo(tx,y+k*RH+.5);g.lineTo(tx+tw,y+k*RH+.5);g.stroke()}
+  g.restore();rr(tx,y,tw,th,12);g.strokeStyle=C.line;g.lineWidth=1;g.stroke();
+  let cy=y+RH/2;
+  text('Hole',tx+12,cy,F(600,15),C.mute);
+  cols.forEach((c,k)=>text(c.h!=null?String(c.h+1):c.lab,X[k],cy,F(700,15,1),C.mute,'center'));
+  cy+=RH;text('Par',tx+12,cy,F(600,15),'#fff');
+  cols.forEach((c,k)=>{if(c.rel)return;const v=c.h!=null?r.par[c.h]:c.tot?parT(r):sum(r.par,c.f,c.t);text(String(v),X[k],cy+1,F(700,19,1),'#fff','center')});
+  r.players.forEach((pl,i)=>{
+    cy+=RH;g.font=F(600,15);text(fit(pl.n,NW-20),tx+12,cy,F(600,15),C.ink);
+    if(!played(r,i))return;
+    cols.forEach((c,k)=>{
+      if(c.h!=null){const v=pl.s[c.h];if(v==null)return;const cl=cls(v,r.par[c.h]);mark(X[k],cy,cl);text(String(v),X[k],cy+1,F(700,19,1),colOf(cl),'center');return}
+      const v=c.tot?String(tot(r,i)):c.rel?fmtRel(rel(r,i)):pl.s.slice(c.f,c.t).some(v=>v!=null)?String(sum(pl.s,c.f,c.t)):'';
+      text(v,X[k],cy+1,F(800,19,1),c.rel&&rel(r,i)<0?C.birdie:C.ink,'center');
+    });
+  });
+  text('Circle = birdie · double circle = eagle · square = bogey · double square = double bogey or worse',tx,y+th+30,F(400,13),C.mute);
+  return cv;
+}
+async function shareCard(r){
+  let blob;
+  try{ // built synchronously so the share sheet still counts as a response to the tap
+    const bin=atob(cardImage(r).toDataURL('image/png').split(',')[1]),u8=new Uint8Array(bin.length);
+    for(let i=0;i<bin.length;i++)u8[i]=bin.charCodeAt(i);
+    blob=new Blob([u8],{type:'image/png'});
+  }catch(e){flash('Couldn’t make the picture');return}
+  const name=(r.course.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'round')+'-'+(r.date||today())+'.png';
+  const file=new File([blob],name,{type:'image/png'});
+  if(navigator.canShare&&navigator.canShare({files:[file]})){
+    try{await navigator.share({files:[file],title:r.course});return}
+    catch(e){if(e&&e.name==='AbortError')return}
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  flash('Picture saved');
 }
 
 /* ---------- sign-in screen ---------- */
@@ -561,6 +650,7 @@ document.addEventListener('click',e=>{
   if(a==='prev'&&hole>0){hole--;renderPanel();renderLower()}
   else if(a==='next'){if(hole<r.holes-1){hole++;renderPanel();renderLower()}else if(canWrite&&!r.done){r.done=true;save(r);renderPanel();renderFoot();document.querySelector('h2').scrollIntoView({behavior:'smooth'})}}
   else if(a==='finish'){r.done=!r.done;save(r);renderPanel();renderFoot()}
+  else if(a==='pic')shareCard(r);
   else if(a==='copy'){
     const lines=[`${r.course} – ${fmtDate(r.date)} (${r.holes} holes, par ${parT(r)})`,...ranked(r).map((i,k)=>`${k+1}. ${r.players[i].n}: ${tot(r,i)} (${fmtRel(rel(r,i))})${played(r,i)<r.holes?' thru '+played(r,i):''}`)];
     navigator.clipboard.writeText(lines.join('\n')).then(()=>flash('Copied'),()=>flash('Copy not allowed here'));
