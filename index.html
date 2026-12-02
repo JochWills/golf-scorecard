@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Golf scorecard for our group: rounds, live scores and leaderboards.">
 <title>Golf Scorecard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,7 +22,7 @@
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip}
 .num,h1,h2{font-family:"Barlow Condensed",Barlow,sans-serif}
-header{background:var(--green);color:#fff;padding:14px max(5vw,16px) 64px}
+header{background:var(--green);color:#fff;padding:calc(14px + env(safe-area-inset-top)) max(5vw,16px) 64px}
 .top{max-width:760px;margin:auto}
 .back{color:#fff;opacity:.9;font-weight:600;min-height:44px;display:inline-flex;align-items:center;padding:0;text-decoration:none}
 h1{margin:0;font-size:40px;line-height:1.05;font-weight:800;text-wrap:balance;overflow-wrap:anywhere}
@@ -142,7 +142,9 @@ td.t,th.t{font-weight:800;background:var(--soft)}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <link rel="manifest" href="manifest.json">
-<meta name="theme-color" content="#1f5e3b">
+<meta name="theme-color" content="#1f5e3b" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2d7a4f" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
